@@ -324,24 +324,43 @@ def run_docker(
     cmd.append(json.dumps(definition.arguments))
     cmd += [json.dumps(qag) for qag in definition.query_argument_groups]
 
-    client = docker.from_env()
+    # The docker SDK's default 60 s read timeout is not enough when many workers ask
+    # the daemon to create containers while it is also serving multi-GB dataset reads.
+    client = docker.from_env(timeout=600)
     if mem_limit is None:
         mem_limit = psutil.virtual_memory().available
 
-    container = client.containers.run(
-        definition.docker_tag,
-        cmd,
-        volumes={
-            os.path.abspath("/var/run/docker.sock"): {"bind": "/var/run/docker.sock", "mode": "rw"},
-            os.path.abspath("ann_benchmarks"): {"bind": "/home/app/ann_benchmarks", "mode": "ro"},
-            os.path.abspath("data"): {"bind": "/home/app/data", "mode": "ro"},
-            os.path.abspath("results"): {"bind": "/home/app/results", "mode": "rw"},
-        },
-        network_mode="host",
-        cpuset_cpus=cpu_limit,
-        mem_limit=mem_limit,
-        detach=True,
-    )
+    create_logger = logging.getLogger("annb")
+    container = None
+    for attempt in range(1, 6):
+        try:
+            container = client.containers.run(
+                definition.docker_tag,
+                cmd,
+                volumes={
+                    os.path.abspath("/var/run/docker.sock"): {"bind": "/var/run/docker.sock", "mode": "rw"},
+                    os.path.abspath("ann_benchmarks"): {"bind": "/home/app/ann_benchmarks", "mode": "ro"},
+                    os.path.abspath("data"): {"bind": "/home/app/data", "mode": "ro"},
+                    os.path.abspath("results"): {"bind": "/home/app/results", "mode": "rw"},
+                },
+                network_mode="host",
+                cpuset_cpus=cpu_limit,
+                mem_limit=mem_limit,
+                detach=True,
+            )
+            break
+        except Exception as e:
+            # Only creation is retried; once a container exists the wait/remove path
+            # below already tolerates exceptions. A create whose response timed out may
+            # still have made a container server-side, which then leaks -- the launcher's
+            # cleanup removes anything mounting this repo's ann_benchmarks tree.
+            if attempt == 5:
+                raise
+            create_logger.warning(
+                "Container create for %s failed (%s: %s); retry %d/5 in %ds",
+                definition.algorithm, type(e).__name__, e, attempt, 30 * attempt,
+            )
+            time.sleep(30 * attempt)
     logger = logging.getLogger(f"annb.{container.short_id}")
 
     logger.info(

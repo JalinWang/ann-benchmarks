@@ -221,7 +221,7 @@ class QSG(BaseANN):
             self.indexName = index
             print("QSG: open time(sec)=" + str(time.time() - t))
         else:
-            print("QSG: something wrong.")
+            raise RuntimeError("QSG index build failed: " + index + "/qg/grp was not created")
         print("QSG: end of fit")
         print("QSG:Successfully Build Index")
         os.system(clear_cache)

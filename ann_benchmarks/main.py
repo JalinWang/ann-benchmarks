@@ -53,7 +53,7 @@ def run_worker(cpu: int, mem_limit: int, args: argparse.Namespace, queue: multip
     Executes the algorithm based on the provided parameters.
 
     The algorithm is either executed directly or through a Docker container based on the `args.local`
-     argument. The function runs until the queue is emptied. When running in a docker container, it 
+     argument. The function runs until it receives a shutdown sentinel. When running in a docker container, it 
     executes the algorithm in a Docker container.
 
     Args:
@@ -65,14 +65,27 @@ def run_worker(cpu: int, mem_limit: int, args: argparse.Namespace, queue: multip
     Returns:
         None
     """
-    while not queue.empty():
+    while True:
         definition = queue.get()
-        if args.local:
-            run(definition, args.dataset, args.count, args.runs, args.batch)
-        else:
-            cpu_limit = str(cpu) if not args.batch else f"0-{multiprocessing.cpu_count() - 1}"
-            
-            run_docker(definition, args.dataset, args.count, args.runs, args.timeout, args.batch, cpu_limit, mem_limit)
+        if definition is None:
+            break
+        try:
+            if args.local:
+                run(definition, args.dataset, args.count, args.runs, args.batch)
+            else:
+                cpu_limit = str(cpu) if not args.batch else f"0-{multiprocessing.cpu_count() - 1}"
+
+                run_docker(definition, args.dataset, args.count, args.runs, args.timeout, args.batch, cpu_limit, mem_limit)
+        except Exception:
+            # A worker that raises here is never replaced, and the definition it was
+            # holding is never requeued, so the pool silently shrinks and the work is
+            # lost. During the GIST-960 run a transient docker-daemon read timeout at
+            # container-create killed 27 of 31 workers and dropped 36 definitions.
+            # Log and keep serving the queue instead; --resume re-attempts anything
+            # this definition failed to write.
+            logger.exception(
+                "Definition failed on cpu %d: %s %s", cpu, definition.algorithm, definition.arguments
+            )
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -250,6 +263,11 @@ def create_workers_and_execute(definitions: List[Definition], args: argparse.Nam
     task_queue = multiprocessing.Queue()
     for definition in definitions:
         task_queue.put(definition)
+    # Queue.empty() can still report True in a freshly forked worker because the
+    # feeder thread has not written the pickled definitions to the pipe yet, which
+    # would silently drop workers. Hand each one a sentinel to block on instead.
+    for _ in range(args.parallelism):
+        task_queue.put(None)
 
     memory_margin = 500e6  # reserve some extra memory for misc stuff
     mem_limit = int((psutil.virtual_memory().available - memory_margin) / args.parallelism)
