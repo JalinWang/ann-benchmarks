@@ -2,7 +2,7 @@ float:
   any:
   - base_args: ['@metric', '@dimension']
     constructor: Vsag
-    disabled: true
+    disabled: false
     docker_tag: ann-benchmarks-vsag
     module: ann_benchmarks.algorithms.vsag
     name: vsag

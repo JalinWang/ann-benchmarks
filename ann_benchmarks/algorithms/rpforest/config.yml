@@ -2,7 +2,7 @@ float:
   angular:
   - base_args: {}
     constructor: RPForest
-    disabled: true
+    disabled: false
     docker_tag: ann-benchmarks-rpforest
     module: ann_benchmarks.algorithms.rpforest
     name: rpforest
