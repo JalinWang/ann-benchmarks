@@ -435,8 +435,8 @@ unique_paths = sorted(set(paths))
 
 counts = Counter(definition.algorithm for definition in enabled)
 required_algorithms = {
-    "zvec-v090-query",
-    "zvec-v090-query_internal_ids",
+    "zvec-query",
+    "zvec-query_internal_ids",
     "descartes(01AI)",
     "qsgngt",
     "kgn",
@@ -513,9 +513,6 @@ for ANNB_ZVEC_SOURCE_NAME in config.yml module.py Dockerfile; do
     cp "${ANNB_REPO_DIR}/ann_benchmarks/algorithms/zvec/${ANNB_ZVEC_SOURCE_NAME}" \
         "${ANNB_REPRO_DIR}/source/zvec/"
 done
-mkdir -p "${ANNB_REPRO_DIR}/source/zvec_v090"
-cp "${ANNB_REPO_DIR}/ann_benchmarks/algorithms/zvec_v090/"* \
-    "${ANNB_REPRO_DIR}/source/zvec_v090/"
 
 # The image selected by config.yml is authoritative. Labels are recorded for
 # provenance only; they never pin the launcher to a particular zvec build.
