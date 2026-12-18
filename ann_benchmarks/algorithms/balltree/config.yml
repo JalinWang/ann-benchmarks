@@ -2,7 +2,7 @@ float:
   any:
   - base_args: ['@metric']
     constructor: BallTree
-    disabled: false
+    disabled: true
     docker_tag: ann-benchmarks-balltree
     module: ann_benchmarks.algorithms.balltree
     name: ball

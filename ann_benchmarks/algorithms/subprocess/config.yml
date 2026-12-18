@@ -2,7 +2,7 @@ bit:
   hamming:
   - base_args: [[mih/bin/mihwrapper]]
     constructor: BitSubprocessPrepared
-    disabled: false
+    disabled: true
     docker_tag: ann-benchmarks-mih
     module: ann_benchmarks.algorithms.subprocess
     name: mih

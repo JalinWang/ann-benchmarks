@@ -2,7 +2,7 @@ float:
   any:
   - base_args: {}
     constructor: DolphinnPy
-    disabled: false
+    disabled: true
     docker_tag: ann-benchmarks-dolphinnpy
     module: ann_benchmarks.algorithms.dolphinnpy
     name: DolphinnPy

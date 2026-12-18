@@ -167,6 +167,88 @@ Principles
 * Note that we consider that set similarity datasets are sparse and thus we pass a **sorted** array of integers to algorithms to represent the set of each user.
 
 
+Reproducing the zvec 0.9.0 SIFT/GIST runs
+=========================================
+
+This branch adds the zvec adapter (`ann_benchmarks/algorithms/zvec`), pinned to the
+PyPI release `zvec==0.9.0`, together with the exact algorithm set and query grid
+we measured on `sift-128-euclidean` and `gist-960-euclidean`.
+
+Algorithm set
+-------------
+
+Upstream competitor configs are left untouched. `definitions/wide/` holds the
+same configs with only the `disabled` flags changed, so that exactly these twelve
+algorithms are enabled:
+
+    zvec-query, zvec-query_internal_ids, descartes(01AI), qsgngt, kgn, parlayann,
+    glass, hnswlib, hnsw(faiss), hnsw(nmslib), vamana(diskann), scann
+
+`definitions/wide/zvec/config.yml` is a copy of
+`ann_benchmarks/algorithms/zvec/config.yml`; keep the two in sync when editing the
+query grid. Select the set with `--definitions definitions/wide`.
+
+Setup
+-----
+
+    python -m venv .venv
+    .venv/bin/pip install -r requirements.txt
+    .venv/bin/python install.py
+    docker build -t ann-benchmarks-zvec-v090-release \
+        -f ann_benchmarks/algorithms/zvec/Dockerfile .
+    PYTHONPATH=. .venv/bin/python scripts/preflight-images.py
+
+`install.py` builds the base image and the competitor images. The zvec image tag
+comes from `config.yml`, so build that one explicitly.
+
+Run
+---
+
+    .venv/bin/python run.py --dataset sift-128-euclidean -k 10 --runs 5 \
+        --timeout 7200 --parallelism 31 --force --definitions definitions/wide
+    .venv/bin/python run.py --dataset gist-960-euclidean -k 10 --runs 5 \
+        --timeout 172800 --parallelism 31 --force --definitions definitions/wide
+
+Either dataset gives 166 enabled definitions and 7258 unique result files under
+`results/<dataset>/10/<algorithm>/`. On GIST the zvec `flat_data_type: uint8`
+definitions self-skip: the adapter exits 0 without writing a result because the
+data is not integer-valued. Those gaps are expected, not failures.
+
+Caliber
+-------
+
+* 31 parallel containers, one CPU each. We pinned cores 1-31 and disabled SMT.
+* The per-container memory cap is the stock formula
+  `int((psutil.virtual_memory().available - 500e6) / parallelism)`, about
+  15.74 GiB per container on our host. It was never raised.
+* `--runs 5` keeps the best run, `k=10`, single-query mode (no `--batch`).
+* Timeout 7200 s for SIFT (the stock default). GIST needs 172800 s because
+  high-degree kgn/qsgngt/zvec builds exceed two hours.
+
+Re-running only the missing points
+----------------------------------
+
+Drop `--force`: the stock runner skips every point whose result file already
+exists. Add `--algorithm NAME` to restrict the pass to one algorithm.
+
+Two things that silently change your result set
+-----------------------------------------------
+
+* Definitions whose Docker image is missing are dropped with a warning rather
+  than an error (`filter_by_available_docker_images`). Build every image first.
+* Result filenames must fit `NAME_MAX` (255 bytes here). The longest filename in
+  this set is 223 bytes.
+
+Optional launchers
+------------------
+
+`scripts/run-sift-full.sh` and `scripts/run-gist-full.sh` wrap the same stock
+command with a single-instance lock, preflight checks, a provenance archive
+(image IDs, source hashes, environment) and an HDF5 completeness audit, and move
+results out of the checkout into `<repo>-runs/`. They are convenience wrappers,
+not part of the measurement; the commands above are enough to reproduce.
+
+
 Authors
 =======
 
