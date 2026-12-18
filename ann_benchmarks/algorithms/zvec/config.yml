@@ -6,7 +6,7 @@ float:
   - base_args: ['@metric', '@dimension']
     constructor: ZvecQuery
     disabled: false
-    docker_tag: ann-benchmarks-zvec
+    docker_tag: ann-benchmarks-zvec-v090-release
     module: ann_benchmarks.algorithms.zvec
     name: zvec-query
     run_groups: &zvec_run_groups
@@ -44,7 +44,24 @@ float:
               {ef_search: 64, scale_factor: 5.4},
               {ef_search: 80, scale_factor: 6.8},
               {ef_search: 104, scale_factor: 8.8},
-              {ef_search: 136, scale_factor: 9.8}
+              {ef_search: 136, scale_factor: 9.8},
+              {ef_search: 160, scale_factor: 10.0},
+              {ef_search: 160, scale_factor: 13.0},
+              {ef_search: 160, scale_factor: 16.0},
+              {ef_search: 192, scale_factor: 10.0},
+              {ef_search: 192, scale_factor: 13.0},
+              {ef_search: 192, scale_factor: 16.0},
+              {ef_search: 224, scale_factor: 10.0},
+              {ef_search: 224, scale_factor: 13.0},
+              {ef_search: 224, scale_factor: 16.0},
+              {ef_search: 256, scale_factor: 10.0},
+              {ef_search: 256, scale_factor: 13.0},
+              {ef_search: 256, scale_factor: 16.0},
+              {ef_search: 320, scale_factor: 20.0},
+              {ef_search: 384, scale_factor: 24.0},
+              {ef_search: 384, scale_factor: 32.0},
+              {ef_search: 448, scale_factor: 24.0},
+              {ef_search: 448, scale_factor: 32.0}
             ]
       RecordInt8LowDegree:
         args:
@@ -257,7 +274,7 @@ float:
   - base_args: ['@metric', '@dimension']
     constructor: ZvecQueryInternalIds
     disabled: false
-    docker_tag: ann-benchmarks-zvec
+    docker_tag: ann-benchmarks-zvec-v090-release
     module: ann_benchmarks.algorithms.zvec
     name: zvec-query_internal_ids
     run_groups: *zvec_run_groups
