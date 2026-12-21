@@ -171,22 +171,19 @@ Reproducing the zvec 0.9.0 SIFT/GIST runs
 =========================================
 
 This branch adds the zvec adapter (`ann_benchmarks/algorithms/zvec`), pinned to the
-PyPI release `zvec==0.9.0`, together with the exact algorithm set and query grid
-we measured on `sift-128-euclidean` and `gist-960-euclidean`.
+PyPI release `zvec==0.9.0`. Competitor configs keep the upstream enable/disable
+flags unchanged.
 
-Algorithm set
--------------
-
-Upstream competitor configs are left untouched. `definitions/wide/` holds the
-same configs with only the `disabled` flags changed, so that exactly these twelve
-algorithms are enabled:
+Algorithms we measured
+----------------------
 
     zvec-query, zvec-query_internal_ids, descartes(01AI), qsgngt, kgn, parlayann,
     glass, hnswlib, hnsw(faiss), hnsw(nmslib), vamana(diskann), scann
 
-`definitions/wide/zvec/config.yml` is a copy of
-`ann_benchmarks/algorithms/zvec/config.yml`; keep the two in sync when editing the
-query grid. Select the set with `--definitions definitions/wide`.
+These twelve account for 166 definitions and 7258 unique result files per
+dataset. The upstream default enabled set is larger (49 algorithms, 10674 SIFT
+points), so to compare against our figures either disable the remaining
+algorithms in their `config.yml` or ignore their points.
 
 Setup
 -----
@@ -205,14 +202,14 @@ Run
 ---
 
     .venv/bin/python run.py --dataset sift-128-euclidean -k 10 --runs 5 \
-        --timeout 7200 --parallelism 31 --force --definitions definitions/wide
+        --timeout 7200 --parallelism 31 --force
     .venv/bin/python run.py --dataset gist-960-euclidean -k 10 --runs 5 \
-        --timeout 172800 --parallelism 31 --force --definitions definitions/wide
+        --timeout 172800 --parallelism 31 --force
 
-Either dataset gives 166 enabled definitions and 7258 unique result files under
-`results/<dataset>/10/<algorithm>/`. On GIST the zvec `flat_data_type: uint8`
-definitions self-skip: the adapter exits 0 without writing a result because the
-data is not integer-valued. Those gaps are expected, not failures.
+Results land under `results/<dataset>/10/<algorithm>/`. On GIST the zvec
+`flat_data_type: uint8` definitions self-skip: the adapter exits 0 without
+writing a result because the data is not integer-valued. Those gaps are
+expected, not failures.
 
 Caliber
 -------
